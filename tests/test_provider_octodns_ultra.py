@@ -730,6 +730,42 @@ class TestUltraProvider(TestCase):
             True,
         )
 
+    def test_apply_delete_with_unsupported_rrtype(self):
+        provider = _get_provider()
+        provider._request = Mock()
+        provider._zones = {
+            'unit.tests.': {
+                'name': 'unit.tests.',
+                'valimailMonitor': False,
+                'dnssecStatus': 'UNSIGNED',
+            }
+        }
+        # An unsupported type at the same name as the record to delete
+        provider.zone_records = Mock(
+            return_value=[
+                {
+                    'ownerName': 'www.unit.tests.',
+                    'rrtype': 'SSHFP (44)',
+                    'ttl': 300,
+                    'rdata': ['1 1 7491973e5f8b39d5327cd4e08bc81b05f7710b49'],
+                },
+                {
+                    'ownerName': 'www.unit.tests.',
+                    'rrtype': 'A (1)',
+                    'ttl': 300,
+                    'rdata': ['1.2.3.4'],
+                },
+            ]
+        )
+
+        plan = provider.plan(Zone('unit.tests.', []))
+        self.assertEqual(1, provider.apply(plan))
+        provider._request.assert_called_once_with(
+            'DELETE',
+            '/zones/unit.tests./rrsets/A/www.unit.tests.',
+            json_response=False,
+        )
+
     def test_valimail_managed_dmarc_ignored(self):
         provider = _get_provider()
         provider._valimail = True
