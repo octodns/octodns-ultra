@@ -759,10 +759,9 @@ class UltraProvider(BaseProvider):
         for record in self.zone_records(existing.zone):
             if record['rrtype'] == 'SOA (6)':
                 continue
-            if (
-                existing.fqdn == record['ownerName']
-                and existing._type == self.RECORDS_TO_TYPE[record['rrtype']]
-            ):
+            # None for types we don't support
+            _type = self.RECORDS_TO_TYPE.get(record['rrtype'])
+            if existing.fqdn == record['ownerName'] and existing._type == _type:
                 zone_name = self._remove_prefix(
                     existing.fqdn, existing.name + '.'
                 )
